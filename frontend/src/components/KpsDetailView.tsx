@@ -1272,6 +1272,33 @@ export function KpsDetailView({
             </div>
           )}
 
+          {detail?.kph && detail.kph.length > 0 && (
+            <div
+              className="kps-detail-kph-card"
+              style={{ marginTop: "0.75rem", paddingTop: "0.75rem", borderTop: "1px solid rgba(255,255,255,0.08)" }}
+            >
+              <div className="control-metric">
+                <span>Wilayah KPH:</span>
+                <strong>{detail.kph.length} unit KPH</strong>
+              </div>
+              {detail.kph.map((unit) => (
+                <p key={`${unit.jenis_kph}|${unit.nama_kph ?? ""}|${unit.unit_kph}`} className="help-copy" style={{ marginTop: "0.35rem" }}>
+                  <span style={{ display: "block" }}>
+                    {unit.nama_kph
+                      ? `${unit.jenis_kph} ${unit.nama_kph} (${unit.unit_kph})`
+                      : `${unit.jenis_kph} ${unit.unit_kph}`}
+                  </span>
+                  <span style={{ display: "block" }}>
+                    {Math.min(100, Math.round(unit.persen))}% · {formatNumber(Math.round(unit.luas_ha * 10) / 10)} Ha
+                  </span>
+                </p>
+              ))}
+              <p className="help-copy" style={{ marginTop: "0.3rem", fontSize: "0.72rem" }}>
+                Sumber: IGT KPHP/KPHL Kementerian Kehutanan, data per Juli 2024.
+              </p>
+            </div>
+          )}
+
           {/* Panel Kontrol Hotspot Sekitar Kawasan (Buffer) */}
           <div className="kps-detail-buffer-card">
             <div className="kps-detail-buffer-header">

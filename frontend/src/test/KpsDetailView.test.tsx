@@ -54,6 +54,7 @@ const polygonDetail = {
   luas_final: null,
   jml_kk: null,
   gambut: null,
+  kph: null,
   geometry: { type: "Polygon", coordinates: [] }
 };
 
@@ -314,6 +315,75 @@ describe("KpsDetailView", () => {
     expect(screen.getByText(/Lindung 1429\.50 Ha/)).toBeInTheDocument();
     // geometry: null -> kartu bilang bentuknya tidak tersedia, bukan diam-diam tampil kosong.
     expect(screen.getByText(/Bentuk kawasan tidak tersedia untuk ditampilkan di peta\./)).toBeInTheDocument();
+  });
+
+  it("shows the KPH card with each unit, falling back to the unit name when the KPH name is empty", async () => {
+    fetchMock.mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.startsWith("/api/polygons/")) {
+        return jsonResponse({
+          ...polygonDetail,
+          kph: [
+            {
+              jenis_kph: "KPHP",
+              nama_kph: "KPH Wilayah XIII Dolok Sanggul",
+              unit_kph: "KPH UNIT XVII SUMATERA UTARA",
+              luas_ha: 3792.94,
+              persen: 85.2
+            },
+            {
+              jenis_kph: "KPHL",
+              nama_kph: null,
+              unit_kph: "KPH UNIT I PAPUA BARAT DAYA",
+              luas_ha: 182.1,
+              persen: 4.1
+            }
+          ]
+        });
+      }
+      if (url.startsWith("/api/burned-area/summary")) return jsonResponse({ rows: [], unique_ha: null });
+      if (url.startsWith("/api/burned-area/geometry")) return jsonResponse({ type: "FeatureCollection", features: [] });
+      if (url.startsWith("/api/burned-area/s2-summary")) return jsonResponse({ rows: [] });
+      if (url.startsWith("/api/land-cover/status")) {
+        return jsonResponse({ state: "idle", step: null, error: null, computed_at: null });
+      }
+      if (url.startsWith("/api/hotspots")) return jsonResponse({ count: 0, hotspots: [], stats: { total: 0, by_source: {}, by_layer: {} } });
+      throw new Error(`Unexpected fetch: ${url}`);
+    });
+
+    render(
+      <KpsDetailView
+        agency="LD LINGAT"
+        hotspots={[buildHotspot()]}
+        onClose={() => undefined}
+        onExportPdf={() => undefined}
+        isExportingPdf={false}
+      />
+    );
+
+    expect(await screen.findByText("Wilayah KPH:")).toBeInTheDocument();
+    expect(screen.getByText("2 unit KPH")).toBeInTheDocument();
+    expect(screen.getByText(/KPHP KPH Wilayah XIII Dolok Sanggul \(KPH UNIT XVII SUMATERA UTARA\)/)).toBeInTheDocument();
+    expect(screen.getByText(/85% · 3792\.90 Ha/)).toBeInTheDocument();
+    // nama_kph kosong -> pakai unit_kph saja, tanpa tanda kurung kosong.
+    expect(screen.getByText(/^KPHL KPH UNIT I PAPUA BARAT DAYA$/)).toBeInTheDocument();
+    expect(screen.getByText(/Sumber: IGT KPHP\/KPHL Kementerian Kehutanan, data per Juli 2024\./)).toBeInTheDocument();
+  });
+
+  it("hides the KPH card when the polygon is outside every KPH", async () => {
+    render(
+      <KpsDetailView
+        agency="LD LINGAT"
+        hotspots={[buildHotspot()]}
+        onClose={() => undefined}
+        onExportPdf={() => undefined}
+        isExportingPdf={false}
+      />
+    );
+
+    expect(await screen.findByText("Info KPS")).toBeInTheDocument();
+    await screen.findByText("LD LINGAT", { selector: "dd" });
+    expect(screen.queryByText("Wilayah KPH:")).not.toBeInTheDocument();
   });
 
   it("tells the user the peat shape is shown on the map when geometry is present", async () => {

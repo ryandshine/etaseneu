@@ -8,6 +8,11 @@ class FakePostgresStore:
         self.gambut: dict[int, dict[str, object]] = {}
         self.gambut_geometry: dict[int, dict[str, object]] = {}
         self.gambut_geometry_calls: list[int] = []
+        self.kph: dict[int, list[dict[str, object]]] = {}
+
+    def read_kph_summary(self, polygon_metadata_id: int):
+        units = self.kph.get(polygon_metadata_id)
+        return [dict(u) for u in units] if units else None
 
     def read_polygon_detail(self, polygon_metadata_id: int, *, tolerance: float | None = 0.0001):
         self.last_tolerance = tolerance
@@ -217,3 +222,59 @@ def test_get_polygon_detail_by_agency_attaches_gambut_summary() -> None:
     assert detail is not None
     assert detail.gambut["total_ha"] == 5.0
     assert detail.gambut["geometry"] == fake.gambut_geometry[10]
+
+
+def test_get_polygon_detail_attaches_kph_units() -> None:
+    from app.services.polygon_service import PolygonService
+
+    service = PolygonService("postgresql://demo")
+    fake = FakePostgresStore()
+    fake.rows[42] = _sample_row(42)
+    fake.kph[42] = [
+        {
+            "jenis_kph": "KPHP",
+            "nama_kph": "KPHP Rambat Menduyung",
+            "unit_kph": "KPH UNIT I KEPULAUAN BANGKA BELITUNG",
+            "luas_ha": 1240.0,
+            "persen": 100.0,
+        }
+    ]
+    service.postgres_store = fake
+
+    detail = service.get_polygon_detail(42)
+
+    assert detail is not None
+    assert detail.kph == fake.kph[42]
+
+
+def test_get_polygon_detail_by_agency_attaches_kph_units() -> None:
+    from app.services.polygon_service import PolygonService
+
+    service = PolygonService("postgresql://demo")
+    fake = FakePostgresStore()
+    fake.rows[42] = _sample_row(42)
+    fake.kph[42] = [
+        {"jenis_kph": "KPHL", "nama_kph": None, "unit_kph": "KPH UNIT I", "luas_ha": 5.0, "persen": 50.0}
+    ]
+    service.postgres_store = fake
+
+    detail = service.get_polygon_detail_by_agency("LPHD SEBUBUS")
+
+    assert detail is not None
+    assert detail.kph == fake.kph[42]
+
+
+def test_get_polygon_detail_kph_none_when_outside_kph() -> None:
+    """KPS di luar wilayah KPHP/KPHL (mis. Jawa/Perhutani, konservasi) -- kph
+    harus None supaya kartu "Wilayah KPH" di frontend tidak dirender."""
+    from app.services.polygon_service import PolygonService
+
+    service = PolygonService("postgresql://demo")
+    fake = FakePostgresStore()
+    fake.rows[42] = _sample_row(42)
+    service.postgres_store = fake
+
+    detail = service.get_polygon_detail(42)
+
+    assert detail is not None
+    assert detail.kph is None

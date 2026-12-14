@@ -21,4 +21,5 @@ class PolygonDetail(BaseModel):
     luas_final: str | None = None
     jml_kk: str | None = None
     gambut: dict[str, Any] | None = None
+    kph: list[dict[str, Any]] | None = None
     geometry: dict[str, Any]

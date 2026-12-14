@@ -28,6 +28,7 @@ class PolygonService:
         row["gambut"] = self._attach_gambut_geometry(
             self.postgres_store.read_gambut_summary(polygon_metadata_id), polygon_metadata_id
         )
+        row["kph"] = self.postgres_store.read_kph_summary(polygon_metadata_id)
         return PolygonDetail(**row)
 
     def get_polygon_detail_by_agency(
@@ -45,6 +46,7 @@ class PolygonService:
         row["gambut"] = self._attach_gambut_geometry(
             self.postgres_store.read_gambut_summary(row["id"]), row["id"]
         )
+        row["kph"] = self.postgres_store.read_kph_summary(row["id"])
         return PolygonDetail(**row)
 
     def _attach_gambut_geometry(

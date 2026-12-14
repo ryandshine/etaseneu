@@ -98,7 +98,20 @@ export interface PolygonDetail {
   luas_final: string | null;
   jml_kk: string | null;
   gambut: PolygonGambutSummary | null;
+  kph: PolygonKphUnit[] | null;
   geometry: Record<string, unknown>;
+}
+
+/** Satu unit KPHP/KPHL yang beririsan poligon ini (>= 1% luas atau >= 1 ha) --
+ * `kph` null kalau poligon di luar semua KPH (mis. Jawa/Perhutani, konservasi).
+ * `nama_kph` bisa null (kolom ORGANISASI kosong di sumber). Lihat
+ * postgres_store/_kph.py. */
+export interface PolygonKphUnit {
+  jenis_kph: string;
+  nama_kph: string | null;
+  unit_kph: string;
+  luas_ha: number;
+  persen: number;
 }
 
 /** Irisan gambut FEG (Fungsi Ekosistem Gambut) -- null kalau KPS ini tidak

@@ -18,6 +18,7 @@ from ._burned_area import _BurnedAreaMixin
 from ._cache import _CacheMixin
 from ._gambut import _GambutMixin
 from ._history import _HistoryArchiveMixin
+from ._kph import _KphMixin
 from ._hotspot_match import _HotspotMatchMixin
 from ._hotspots import _HotspotObservationMixin
 from ._land_cover import _LandCoverMixin
@@ -50,5 +51,6 @@ class PostgresStore(
     _UserAccountMixin,
     _NotificationMixin,
     _GambutMixin,
+    _KphMixin,
 ):
     """Fasad tunggal ke semua tabel aplikasi -- lihat docstring modul ini."""

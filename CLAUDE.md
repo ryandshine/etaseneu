@@ -594,6 +594,33 @@ Alasan tidak ditaruh di `SHP_DIR`: sama seperti KWSHUTAN, `sync_all()` akan menu
   "...tidak tersedia" (kalau `geometry` null walau `total_ha`>0). Beda dari pola KWSHUTAN (`KawasanHutanLayer.tsx` +
   `/api/kawasan-hutan/tile`, live proxy raster ArcGIS) — ini vektor dari DB langsung, tidak ada tile cache terpisah.
 
+### Wilayah KPH (KPHP/KPHL) per KPS (2026-12-14)
+
+Kebutuhan user: **"KPS ini masuk KPH apa saja"** — teks saja di Detail KPS. BUKAN atribut hotspot,
+BUKAN lapisan peta (keduanya sempat dibahas lalu dibatalkan user). Pola sama seperti gambut FEG.
+
+- **Sumber**: `/data/storage/shp/KPH/KPH.shp` (IGT KPHP/KPHL, DBF 2024-12-29, "Sumber Data Kawasan Hutan
+  per Juli 2024", WGS84, 205.328 poligon pecahan = 524 unit). **Tidak memuat KPHK** (konservasi) dan
+  **tidak memuat wilayah Perum Perhutani** — jadi ±1.550 KPS di Jawa (skema KKP/KKPP/PKK 100%) dan
+  Kemitraan Konservasi memang tidak punya KPH. Kolom `ORGANISASI` NULL di ±40 rb fitur (mis. Papua
+  Barat Daya) → `nama_kph` NULL, tampilan pakai `unit_kph` (`NAMOBJ`). Layanan ArcGIS Planologi
+  `KPHP_KPHL`/`KPHK_AR_250K` cuma bisa `export` gambar — `query`/`identify` ditolak, vektornya tidak
+  bisa diunduh.
+- **`polygon_kph_overlay`** (dimuat manual, TANPA `_ensure_*`, TANPA `ref_kph` di DB) —
+  `polygon_metadata_id, jenis_kph, nama_kph (NULL boleh), unit_kph, luas_ha, persen`, indeks di
+  `polygon_metadata_id`. Dihitung DI LUAR DB dengan geopandas oleh `backend/build_kph_overlay.py`
+  (langkah lengkap di docstring-nya), luas di ESRI:54034. Menyimpan SEMUA irisan > 0 (7.985 baris /
+  7.461 poligon saat dibangun); irisan tepi (median 0,003 ha, beda skala batas) disaring saat baca:
+  tampil kalau `persen >= 1 OR luas_ha >= 1` (`KPH_MIN_PERSEN`/`KPH_MIN_HA`). Hasil: 7.332 dari
+  9.232 KPS aktif + 106 Hutan Adat punya KPH; 356 poligon di 2 KPH, 16 di 3.
+  **Statis — bangun ulang bila data PS/Hutan Adat di `SHP_DIR` (sync membuat `polygon_metadata.id`
+  baru) atau shp KPH diganti.** Rollback: `DROP TABLE polygon_kph_overlay;`.
+- **Backend**: `postgres_store/_kph.py::read_kph_summary(id)` → list unit atau `None`; ditempel
+  sebagai field `kph` di `PolygonDetail` lewat `get_polygon_detail()` **dan**
+  `get_polygon_detail_by_agency()` — ikut `GET /api/polygons/{id}`, tidak ada endpoint baru.
+- **Frontend**: `KpsDetailView.tsx` kartu "Wilayah KPH" (pola kartu gambut, tanpa warna) HANYA kalau
+  `detail.kph` ada — KPS di luar KPH: kartu tidak dirender (permintaan user, bukan teks "tidak ada").
+
 ### Lapisan Asap (2026-09-20) — citra satelit + prakiraan PM2.5
 
 Dua lapisan OPSIONAL, **semua MATI di awal**, tanpa API key, tanpa menyentuh DB. Dipasang di SEMUA peta yang relevan:
